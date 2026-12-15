@@ -4,120 +4,257 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MALAYSIA to Bangladesh - Exchange Rates</title>
+<title>CashGo Remit</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  padding: 25px 15px;
-  background: #f4f7f5;
-  font-family: Arial, sans-serif;
-  color: #172b22;
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px 14px;
+ background:#f3f7f5;color:#183126;
+ font-family:Arial,sans-serif
 }
-.container {
-  max-width: 430px;
-  margin: 35px auto;
+.container{max-width:440px;margin:25px auto}
+header{text-align:center;padding:20px}
+header h1{color:#11965c;margin:0;font-size:29px}
+header p{font-size:12px;color:#888;letter-spacing:2px}
+.card{
+ background:white;border-radius:15px;
+ padding:22px;margin-bottom:15px;
+ box-shadow:0 3px 15px #00000009
 }
-header {
-  text-align: center;
-  padding: 20px;
+.top,.bottom{
+ display:flex;justify-content:space-between;
+ align-items:center
 }
-header h1 {
-  color: #11965c;
-  font-size: 29px;
-  margin: 0;
+.name{font-size:18px;font-weight:bold}
+.status{
+ background:#e5f7ed;color:#11965c;
+ padding:5px 10px;border-radius:20px;font-size:11px
 }
-header p {
-  color: #777;
-  font-size: 12px;
-  letter-spacing: 2px;
+.price{font-size:34px;font-weight:bold;color:#11965c;margin:20px 0}
+.bottom{font-size:13px;color:#777}
+.fee{font-weight:bold;color:#183126}
+.percent{color:#11965c;font-weight:bold;font-size:13px}
+.updated{text-align:center;color:#777;font-size:12px;margin-top:25px}
+.panel{display:none}
+label{display:block;font-weight:bold;font-size:14px;margin:15px 0 7px}
+input{
+ width:100%;padding:13px;border:1px solid #ddd;
+ border-radius:9px;font-size:17px
 }
-.rate {
-  background: white;
-  padding: 22px;
-  border-radius: 14px;
-  margin-bottom: 15px;
-  box-shadow: 0 3px 12px #00000009;
+button{
+ width:100%;padding:15px;border:0;
+ border-radius:9px;background:#11965c;
+ color:white;font-weight:bold;font-size:16px;
+ margin-top:20px;cursor:pointer
 }
-.top, .bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.name { font-size: 18px; font-weight: bold; }
-.status {
-  color: #11965c;
-  background: #e6f7ee;
-  padding: 5px 10px;
-  border-radius: 20px;
-  font-size: 11px;
-}
-.price {
-  font-size: 32px;
-  font-weight: bold;
-  color: #11965c;
-  margin: 20px 0;
-}
-.bottom { color: #777; font-size: 13px; }
-.fee { color: #172b22; font-weight: bold; }
-.updated {
-  text-align: center;
-  margin-top: 30px;
-  color: #777;
-  font-size: 12px;
-}
+button:disabled{opacity:.6}
+.message{text-align:center;font-size:13px;margin-top:12px}
+.hidden{display:none}
 </style>
 </head>
 <body>
 <div class="container">
 
 <header>
-<h1>Remittance</h1>
+<h1>CASHGO REMIT</h1>
 <p>TODAY'S EXCHANGE RATES</p>
 </header>
 
-<div id="rates"></div>
+<div id="customer">
+ <div class="card">
+  <div class="top">
+   <span class="name">BANK</span>
+   <span class="status">Available</span>
+  </div>
+  <div class="top">
+   <div class="price" id="bankRate">31.10 BDT</div>
+   <span class="percent">102.5%</span>
+  </div>
+  <div class="bottom">
+   <span>PER RM 1</span>
+   <span class="fee" id="bankFee">Fee: RM 10</span>
+  </div>
+ </div>
 
-<div class="updated">
-  Last updated: <span id="updated"></span>
-  <br><br>
-  Malaysia Time (MYT)
+ <div class="card">
+  <div class="top">
+   <span class="name">bKash + Nagad</span>
+   <span class="status">Available</span>
+  </div>
+  <div class="price" id="mobileRate">31.20 BDT</div>
+  <div class="bottom">
+   <span>PER RM 1</span>
+   <span class="fee" id="mobileFee">Fee: RM 5</span>
+  </div>
+ </div>
+
+ <div class="updated">
+  Last updated: <span id="updated">Loading...</span>
+  <br><br>Malaysia Time (MYT)
+ </div>
+</div>
+
+<div id="admin" class="panel">
+ <div class="card">
+  <h3>Admin - Update Rates</h3>
+
+  <label>Bank Rate (BDT)</label>
+  <input type="number" id="bankInput" step="0.01">
+
+  <label>Bank Fee (MYR)</label>
+  <input type="number" id="bankFeeInput" step="0.01">
+
+  <hr style="border:0;border-top:1px solid #eee;margin:25px 0">
+
+  <label>bKash + Nagad Rate (BDT)</label>
+  <input type="number" id="mobileInput" step="0.01">
+
+  <label>bKash + Nagad Fee (MYR)</label>
+  <input type="number" id="mobileFeeInput" step="0.01">
+
+  <button id="saveBtn" onclick="saveRates()">SAVE RATES</button>
+  <div class="message" id="message"></div>
+ </div>
 </div>
 
 </div>
+
+<!-- Firebase libraries -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
-// ===== EDIT YOUR RATES HERE =====
 
-const rates = [
-  { name: "BANK", rate: "31.10", fee: "RM 10.00" },
-  { name: "bKash", rate: "31.20", fee: "RM 5.00" },
-  { name: "NAGAD", rate: "31.20", fee: "RM 5.00" }
-];
+// 1. PASTE YOUR FIREBASE CONFIG HERE
 
-// Change this date whenever you update rates.
-// Malaysia time: YYYY-MM-DD HH:MM
-const lastUpdated = "2026-12-15 19:48";
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
-// ===== END OF EDIT SECTION =====
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyASfeFl_yl1bpk12azVPcWZCplBTxHoSso",
+  authDomain: "remittance-eca6f.firebaseapp.com",
+  databaseURL: "https://remittance-eca6f-default-rtdb.firebaseio.com",
+  projectId: "remittance-eca6f",
+  storageBucket: "remittance-eca6f.firebasestorage.app",
+  messagingSenderId: "489909935393",
+  appId: "1:489909935393:web:34f06af58de75e9e41b260",
+  measurementId: "G-LZG18YG3VS"
+};
 
-document.getElementById("rates").innerHTML =
-rates.map(item => `
-<div class="rate">
-  <div class="top">
-    <span class="name">${item.name}</span>
-    <span class="status">Available</span>
-  </div>
-  <div class="price">${item.rate} BDT</div>
-  <div class="bottom">
-    <span>PER RM 1</span>
-    <span class="fee">Fee: ${item.fee}</span>
-  </div>
-</div>
-`).join("");
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
 
-document.getElementById("updated").textContent =
-lastUpdated;
+// 2. INITIALIZE DATABASE
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ratesRef = db.ref("cashgoRates");
+
+// 3. ADMIN MODE
+
+const isAdmin =
+ new URLSearchParams(window.location.search).get("edit")
+ === "admin";
+
+if(isAdmin){
+ document.getElementById("customer").classList.add("hidden");
+ document.getElementById("admin").style.display="block";
+ document.title="CashGo Admin";
+}
+
+// 4. FORMAT MALAYSIA DATE AND TIME
+
+function formatDate(timestamp){
+ if(!timestamp) return "Not updated yet";
+ return new Intl.DateTimeFormat("en-MY",{
+  timeZone:"Asia/Kuala_Lumpur",
+  day:"2-digit",month:"short",year:"numeric",
+  hour:"numeric",minute:"2-digit",
+  hour12:true
+ }).format(new Date(timestamp));
+}
+
+// 5. LOAD LIVE RATES
+
+ratesRef.on("value", snapshot => {
+ const data = snapshot.val();
+ if(!data) return;
+
+ document.getElementById("bankRate").textContent =
+  Number(data.bankRate).toFixed(2)+" BDT";
+
+ document.getElementById("bankFee").textContent =
+  "Fee: RM "+Number(data.bankFee).toFixed(2);
+
+ document.getElementById("mobileRate").textContent =
+  Number(data.mobileRate).toFixed(2)+" BDT";
+
+ document.getElementById("mobileFee").textContent =
+  "Fee: RM "+Number(data.mobileFee).toFixed(2);
+
+ document.getElementById("updated").textContent =
+  formatDate(data.updatedAt);
+
+ if(isAdmin){
+  const fields = [
+   ["bankInput",data.bankRate],
+   ["bankFeeInput",data.bankFee],
+   ["mobileInput",data.mobileRate],
+   ["mobileFeeInput",data.mobileFee]
+  ];
+
+  fields.forEach(([id,value])=>{
+   const el=document.getElementById(id);
+   if(document.activeElement!==el) el.value=value;
+  });
+ }
+});
+
+// 6. SAVE NEW RATES
+
+async function saveRates(){
+ const values = [
+  "bankInput","bankFeeInput",
+  "mobileInput","mobileFeeInput"
+ ].map(id=>document.getElementById(id).value.trim());
+
+ const numbers=values.map(Number);
+
+ if(values.some(v=>v==="") ||
+    numbers.some(v=>!Number.isFinite(v)||v<0)){
+  document.getElementById("message").textContent=
+   "Please enter valid rates and fees.";
+  return;
+ }
+
+ const btn=document.getElementById("saveBtn");
+ const msg=document.getElementById("message");
+
+ btn.disabled=true;
+ msg.textContent="Saving...";
+
+ try{
+  await ratesRef.set({
+   bankRate:numbers[0],
+   bankFee:numbers[1],
+   mobileRate:numbers[2],
+   mobileFee:numbers[3],
+   updatedAt:firebase.database.ServerValue.TIMESTAMP
+  });
+  msg.textContent="Rates updated successfully!";
+ }catch(error){
+  msg.textContent="Error: "+error.message;
+ }finally{
+  btn.disabled=false;
+ }
+}
+
 </script>
 </body>
 </html>
