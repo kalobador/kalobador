@@ -125,16 +125,8 @@ button:disabled{opacity:.6}
 
 <script>
 
-// 1. PASTE YOUR FIREBASE CONFIG HERE
+// 1. FIREBASE CONFIGURATION
 
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
   apiKey: "AIzaSyASfeFl_yl1bpk12azVPcWZCplBTxHoSso",
   authDomain: "remittance-eca6f.firebaseapp.com",
@@ -142,122 +134,133 @@ const firebaseConfig = {
   projectId: "remittance-eca6f",
   storageBucket: "remittance-eca6f.firebasestorage.app",
   messagingSenderId: "489909935393",
-  appId: "1:489909935393:web:34f06af58de75e9e41b260",
-  measurementId: "G-LZG18YG3VS"
+  appId: "1:489909935393:web:34f06af58de75e9e41b260"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+// 2. DETECT ADMIN MODE FIRST
 
-// 2. INITIALIZE DATABASE
+const isAdmin =
+  new URLSearchParams(window.location.search).get("edit") === "admin";
+
+if (isAdmin) {
+  document.getElementById("customer").classList.add("hidden");
+  document.getElementById("admin").style.display = "block";
+  document.title = "CashGo Admin";
+}
+
+// 3. CONNECT FIREBASE (COMPAT SDK ONLY)
 
 firebase.initializeApp(firebaseConfig);
+
 const db = firebase.database();
 const ratesRef = db.ref("cashgoRates");
 
-// 3. ADMIN MODE
+// 4. MALAYSIA DATE AND TIME (12-HOUR)
 
-// 3. ADMIN MODE
+function formatDate(timestamp) {
+  if (!timestamp) return "Not updated yet";
 
-const isAdmin =
- new URLSearchParams(window.location.search).get("edit")
- === "admin";
-
-if(isAdmin){
- document.getElementById("customer").classList.add("hidden");
- document.getElementById("admin").style.display="block";
- document.title="CashGo Admin";
- }
-
-
-// 4. FORMAT MALAYSIA DATE AND TIME
-
-function formatDate(timestamp){
- if(!timestamp) return "Not updated yet";
- return new Intl.DateTimeFormat("en-MY",{
-  timeZone:"Asia/Kuala_Lumpur",
-  day:"2-digit",month:"short",year:"numeric",
-  hour:"numeric",minute:"2-digit",
-  hour12:true
- }).format(new Date(timestamp));
+  return new Intl.DateTimeFormat("en-MY", {
+    timeZone: "Asia/Kuala_Lumpur",
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  }).format(new Date(timestamp));
 }
 
-// 5. LOAD LIVE RATES
+// 5. LOAD RATES
 
 ratesRef.on("value", snapshot => {
- const data = snapshot.val();
- if(!data) return;
+  const data = snapshot.val();
+  if (!data) return;
 
- document.getElementById("bankRate").textContent =
-  Number(data.bankRate).toFixed(2)+" BDT";
+  document.getElementById("bankRate").textContent =
+    Number(data.bankRate).toFixed(2) + " BDT";
 
- document.getElementById("bankFee").textContent =
-  "Fee: RM "+Number(data.bankFee).toFixed(2);
+  document.getElementById("bankFee").textContent =
+    "Fee: RM " + Number(data.bankFee).toFixed(2);
 
- document.getElementById("mobileRate").textContent =
-  Number(data.mobileRate).toFixed(2)+" BDT";
+  document.getElementById("mobileRate").textContent =
+    Number(data.mobileRate).toFixed(2) + " BDT";
 
- document.getElementById("mobileFee").textContent =
-  "Fee: RM "+Number(data.mobileFee).toFixed(2);
+  document.getElementById("mobileFee").textContent =
+    "Fee: RM " + Number(data.mobileFee).toFixed(2);
 
- document.getElementById("updated").textContent =
-  formatDate(data.updatedAt);
+  document.getElementById("updated").textContent =
+    formatDate(data.updatedAt);
 
- if(isAdmin){
-  const fields = [
-   ["bankInput",data.bankRate],
-   ["bankFeeInput",data.bankFee],
-   ["mobileInput",data.mobileRate],
-   ["mobileFeeInput",data.mobileFee]
-  ];
+  if (isAdmin) {
+    const fields = [
+      ["bankInput", data.bankRate],
+      ["bankFeeInput", data.bankFee],
+      ["mobileInput", data.mobileRate],
+      ["mobileFeeInput", data.mobileFee]
+    ];
 
-  fields.forEach(([id,value])=>{
-   const el=document.getElementById(id);
-   if(document.activeElement!==el) el.value=value;
-  });
- }
+    fields.forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (document.activeElement !== el) {
+        el.value = value;
+      }
+    });
+  }
+
+}, error => {
+  if (isAdmin) {
+    document.getElementById("message").textContent =
+      "Database error: " + error.message;
+  }
 });
 
-// 6. SAVE NEW RATES
+// 6. SAVE RATES
 
-async function saveRates(){
- const values = [
-  "bankInput","bankFeeInput",
-  "mobileInput","mobileFeeInput"
- ].map(id=>document.getElementById(id).value.trim());
+async function saveRates() {
+  const ids = [
+    "bankInput",
+    "bankFeeInput",
+    "mobileInput",
+    "mobileFeeInput"
+  ];
 
- const numbers=values.map(Number);
+  const values = ids.map(id =>
+    document.getElementById(id).value.trim()
+  );
 
- if(values.some(v=>v==="") ||
-    numbers.some(v=>!Number.isFinite(v)||v<0)){
-  document.getElementById("message").textContent=
-   "Please enter valid rates and fees.";
-  return;
- }
+  const numbers = values.map(Number);
 
- const btn=document.getElementById("saveBtn");
- const msg=document.getElementById("message");
+  const msg = document.getElementById("message");
+  const btn = document.getElementById("saveBtn");
 
- btn.disabled=true;
- msg.textContent="Saving...";
+  if (values.some(v => v === "") ||
+      numbers.some(v => !Number.isFinite(v) || v < 0)) {
+    msg.textContent = "Please enter valid rates and fees.";
+    return;
+  }
 
- try{
-  await ratesRef.set({
-   bankRate:numbers[0],
-   bankFee:numbers[1],
-   mobileRate:numbers[2],
-   mobileFee:numbers[3],
-   updatedAt:firebase.database.ServerValue.TIMESTAMP
-  });
-  msg.textContent="Rates updated successfully!";
- }catch(error){
-  msg.textContent="Error: "+error.message;
- }finally{
-  btn.disabled=false;
- }
+  btn.disabled = true;
+  msg.textContent = "Saving rates...";
+
+  try {
+    await ratesRef.set({
+      bankRate: numbers[0],
+      bankFee: numbers[1],
+      mobileRate: numbers[2],
+      mobileFee: numbers[3],
+      updatedAt: firebase.database.ServerValue.TIMESTAMP
+    });
+
+    msg.textContent = "Rates updated successfully!";
+
+  } catch (error) {
+    msg.textContent = "Error: " + error.message;
+
+  } finally {
+    btn.disabled = false;
+  }
 }
-
 </script>
 </body>
 </html>
