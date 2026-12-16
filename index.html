@@ -158,6 +158,8 @@ const ratesRef = db.ref("cashgoRates");
 
 // 3. ADMIN MODE
 
+// 3. ADMIN MODE
+
 const isAdmin =
  new URLSearchParams(window.location.search).get("edit")
  === "admin";
@@ -166,7 +168,8 @@ if(isAdmin){
  document.getElementById("customer").classList.add("hidden");
  document.getElementById("admin").style.display="block";
  document.title="CashGo Admin";
-}
+ }
+
 
 // 4. FORMAT MALAYSIA DATE AND TIME
 
