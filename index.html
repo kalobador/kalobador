@@ -145,7 +145,7 @@ const isAdmin =
 if (isAdmin) {
   document.getElementById("customer").classList.add("hidden");
   document.getElementById("admin").style.display = "block";
-  document.title = "CashGo Admin";
+  document.title = "Admin";
 }
 
 // 3. CONNECT FIREBASE (COMPAT SDK ONLY)
@@ -153,7 +153,7 @@ if (isAdmin) {
 firebase.initializeApp(firebaseConfig);
 
 const db = firebase.database();
-const ratesRef = db.ref("cashgoRates");
+const ratesRef = db.ref("Rates");
 
 // 4. MALAYSIA DATE AND TIME (12-HOUR)
 
