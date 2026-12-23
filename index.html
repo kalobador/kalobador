@@ -78,7 +78,7 @@ button:disabled{opacity:.6}
 
  <div class="card">
   <div class="top">
-   <span class="name">bKash + Nagad</span>
+   <span class="name">bKash and Nagad</span>
    <span class="status">Available</span>
   </div>
   <div class="price" id="mobileRate">31.20 BDT</div>
@@ -177,8 +177,8 @@ ratesRef.on("value", snapshot => {
   const data = snapshot.val();
   if (!data) return;
 
-  document.getElementById("bankRate").textContent =
-    Number(data.bankRate).toFixed(2) + " BDT";
+   document.getElementById("bankRate").textContent =
+    (Number(data.bankRate) * 1.025).toFixed(2) + " BDT";
 
   document.getElementById("bankFee").textContent =
     "Fee: RM " + Number(data.bankFee).toFixed(2);
