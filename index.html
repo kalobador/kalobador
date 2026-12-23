@@ -178,7 +178,7 @@ ratesRef.on("value", snapshot => {
   if (!data) return;
 
    document.getElementById("bankRate").textContent =
-    (Number(data.bankRate) * 1.025).toFixed(2) + " BDT";
+    (Number(data.bankRate) / 100 * 102.5).toFixed(2) + " BDT";
 
   document.getElementById("bankFee").textContent =
     "Fee: RM " + Number(data.bankFee).toFixed(2);
